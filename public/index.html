@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Práctica API</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    #resultado { margin-top: 20px; padding: 10px; background: #f0f0f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+   <button onclick="cargarFacturas()">Cargar Facturas</button>
+
+   <form onsubmit="crearFactura(event)">
+    <label>Fecha: <input type="date" id="fecha" required></label>
+    <label>Codcli: <input type="number" id="codcli" required></label>
+    <label>Codven: <input type="number" id="codven" required></label>
+    <label>IVA: <input type="number" id="iva" step="0.01" required></label>
+    <label>DTO: <input type="number" id="dto" step="0.01" required></label>
+    <button type="submit">Crear Factura</button>
+   </form>"
+
+    <table>
+      <thead>
+        <tr>
+          <th>Codfac</th>
+          <th>Fecha</th>
+          <th>Codcli</th>
+          <th>Codven</th>
+          <th>iva</th>
+          <th>dto</th>
+        </tr>
+      </thead>
+      <tbody id="tablaFacturas">
+        <!-- Aquí se insertarán las filas -->
+      </tbody>
+    </table>
+
+<script>
+  async function cargarFacturas() {
+    const tbody = document.getElementById('tablaFacturas');
+    tbody.innerHTML = '<tr><td colspan="6">Cargando...</td></tr>';
+
+    try {
+      const response = await fetch('/api/facturas');
+      if (!response.ok) {
+        throw new Error('Error al cargar facturas');
+      }
+
+      const facturas = await response.json();
+
+      if (!Array.isArray(facturas) || facturas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No hay facturas</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = facturas.map(factura => `
+        <tr>
+          <td>${factura.codfac}</td>
+          <td>${factura.fecha}</td>
+          <td>${factura.codcli}</td>
+          <td>${factura.codven}</td>
+          <td>${factura.iva}</td>
+          <td>${factura.dto}</td>
+
+            <td>
+              <button onclick="editarFactura(${factura.codfac}, '${factura.fecha}', ${factura.codcli}, ${factura.codven}, ${factura.iva}, ${factura.dto})">Editar</button>
+              <button onclick="eliminarFactura(${factura.codfac})">Eliminar</button>
+            </td>
+
+        </tr>
+      `).join('');
+
+    } catch (error) {
+      tbody.innerHTML = `<tr><td colspan="6">Error: ${error.message}</td></tr>`;
+    }
+  }
+
+  async function crearFactura(event) {
+    event.preventDefault();
+
+    const datos = {
+      fecha: document.getElementById('fecha').value,
+      codcli: parseInt(document.getElementById('codcli').value, 10),
+      codven: parseInt(document.getElementById('codven').value, 10),
+      iva: parseFloat(document.getElementById('iva').value) || 0,
+      dto: parseFloat(document.getElementById('dto').value) || 0
+    };
+
+    try {
+      const response = await fetch('/api/facturas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos)
+      });
+
+      if (!response.ok) {
+        throw new Error('Error al crear factura');
+      }
+
+      alert('Factura creada correctamente');
+      cargarFacturas();
+      document.querySelector('form').reset();
+
+    } catch (error) {
+      alert('Error: ' + error.message);
+    }
+  }
+
+  // Cargar facturas automáticamente al abrir la página
+  document.addEventListener('DOMContentLoaded', cargarFacturas);
+</script>
+  </div>
+</body>
+</html>
